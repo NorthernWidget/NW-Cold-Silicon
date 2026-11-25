@@ -23,6 +23,8 @@ says so for each. The script writes PROVENANCE.md and COLLISIONS.md itself, so
 every number in them is the build's.
 Footprints drawn in KiCad rather than converted (native/*.kicad_mod) are copied in
 under their own names; a name a converted footprint already holds stops the build.
+Symbols drawn in KiCad (native/*.kicad_sym, one symbol a file, each written by the
+tools/ script that holds its pins and the data sheet behind them) join the same way.
 --upto stops after the named source, for one commit per source.
 """
 import os,re,sys,shutil,subprocess,tempfile,uuid,datetime,collections,glob
@@ -395,6 +397,14 @@ if os.path.exists(KICAD_POWER):
     coll.append('| PWR_FLAG | symbol | – | kicad | lifted verbatim from the KiCad symbol library (power.kicad_sym) |')
 else:
     raise SystemExit('KiCad symbol library not found at %s: PWR_FLAG cannot be lifted'%KICAD_POWER)
+# native symbols: drawn in KiCad, not converted from an Eagle library (native/*.kicad_sym, one symbol a file); the
+# first is the SC16IS752IPW, a part no Eagle library held (tools/sc16is752.py, every pin from NXP's data sheet)
+native_syms=[]
+for f in sorted(glob.glob(os.path.join(REPO,'native','*.kicad_sym'))):
+    _,blocks=split_syms(open(f).read())
+    for name,b in blocks.items():
+        assert name not in syms,('native symbol name collides with a converted one',name)
+        syms[name]=b; symsrc[name]='native'; native_syms.append(name)
 # pins a symbol stacks on one point: KiCad joins them by geometry, where Eagle kept each pad its own. The k-th pin
 # of the name is moved k steps along the direction given (symbol coordinates, 2.54 mm a step), so each can carry
 # its own flag and its own net; the Okapi micro-USB's six shell slots were one joined net in KiCad and six
@@ -769,6 +779,7 @@ chg=sum(1 for f in os.listdir(PRETTY) if open(os.path.join(PRETTY,f)).read()!=op
 same=open(SYM).read()==open(s2).read()
 prov+=['',f'Artwork (logos, {ngr} footprints and symbols): reference LOGO, excluded from the BOM, the position files and simulation, with a description.',f'Through-hole pads grown to Eagle\'s restring ({nrestring}): drill + 2 x max(25 % of the drill, 5 mil), the ring Eagle fabricated whatever the package drew.',f'Milled slots from Eagle layer 46 ({nslot}, in '+', '.join('`%s`'%n for n in slot_notes)+'): KiCad\'s Eagle reader ignores the Milling layer, so each outline around a pad\'s drill becomes that pad\'s oval drill (COLLISIONS.md gives each slot and its ring).','Eagle restricts as converted: tRestrict a no-copper keepout on F.Cu, bRestrict on B.Cu, vRestrict a via-only keepout on every copper layer; a restrict drawn as wires becomes the polygon they enclose ('+', '.join(WIRE_RESTRICTS)+').',f'Eagle tDocu and bDocu copied from F.Fab and B.Fab to the silkscreen of their side ({ndocu} footprints): the Northern Widget boards printed them.',f'Footprint type set where the converter left none: {nfptype["smd"]} smd, {nfptype["through_hole"]} through_hole, {nfptype["none"]} without pads left unset, {nfptype["kept"]} already typed.',f'No footprint carries a per-pad solder-mask or paste margin ({nmargin} removed): the converter had written KiCad\'s 4 mil default where Eagle\'s design rules on every Northern Widget board set a 2.5 mil stop frame, and in KiCad that is the board\'s pad-to-mask clearance, not the footprint\'s.',f'Library: **{len(fps)} footprints** in `{LIB}.pretty`, **{len(syms)} symbols** in `{LIB}.kicad_sym`.',
        f'Native footprints, drawn in KiCad and copied from native/ ({nnative}): '+(', '.join('`%s`'%n for n in native_names) or 'none')+'; each names its source in its descr.',
+       f'Native symbols, drawn in KiCad and copied from native/ ({len(native_syms)}): '+(', '.join('`%s`'%n for n in native_syms) or 'none')+'; each is written by the tools/ script that holds its pins and its data sheet.',
        f'Second pass of kicad-cli upgrade on the output: {chg} footprint files changed, symbol file {"identical" if same else "CHANGED"}.',
        '','Rule: precedence is the order of the table; identical content is kept once; differing content from a PRIMARY source is kept as NAME_key; an EXTRAS source adds only names absent so far. See COLLISIONS.md.']
 open(os.path.join(REPO,'PROVENANCE.md'),'w').write('\n'.join(prov)+'\n')

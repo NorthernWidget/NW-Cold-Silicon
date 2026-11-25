@@ -52,6 +52,8 @@ and says how the KiCad board's copy compares.
 
 A few footprints are drawn in KiCad rather than converted: they live in `native/`, the build copies them in under their own names, and each names its source in its description. The first is `R0402_0603`, a resistor land that takes an 0603 or an 0402 (the geometry of Blues' MN_0402_0603), for user-swappable parts.
 
+A part that no Eagle library held gets its symbol the same way: one symbol a file in `native/`, written by a script in `tools/` that holds every pin with the data sheet it came from. The first is `SC16IS752IPW` (NXP's dual UART with an I2C-bus interface, `tools/sc16is752.py`), on the `TSSOP28` footprint, whose lands are KiCad's own (`tools/tssop28.py`).
+
 ## What the build corrects
 
 KiCad's Eagle reader is the converter, and the output is what it writes, with
