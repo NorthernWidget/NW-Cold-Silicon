@@ -1,9 +1,10 @@
-"""Write native/SC16IS752IPW.kicad_sym: NXP SC16IS752 dual UART with I2C-bus/SPI interface, TSSOP28.
+"""Write native/SC16IS752IPW.kicad_sym and native/SC16IS752IBS.kicad_sym: NXP SC16IS752 dual UART with
+I2C-bus/SPI interface, in TSSOP28 and in HVQFN32.
 
 Every pin is from the data sheet SC16IS752_SC16IS762, Rev. 9.1 (5 February 2025): the numbers from
-Figure 2 (pin configuration for TSSOP28), the names and types from Table 2 (pin description). A name
-carries an overbar where the data sheet prints one. The two-mode pins keep both names, as Table 2 gives
-them (CS/A0, SI/A1, SCL/SCLK, I2C/SPI).
+Figure 2 (pin configuration for TSSOP28), Figure 3 (HVQFN32) and Table 2's two Pin columns, the names and
+types from Table 2 (pin description). A name carries an overbar where the data sheet prints one. The
+two-mode pins keep both names, as Table 2 gives them (CS/A0, SI/A1, SCL/SCLK, I2C/SPI).
 
 Electrical types, from Table 2's Type column and its descriptions:
 - I pins are inputs and O pins outputs.
@@ -13,7 +14,13 @@ Electrical types, from Table 2's Type column and its descriptions:
 - SDA and the eight GPIO pins are I/O: bidirectional.
 - VDD and VSS: power_in.
 
-The symbol is drawn in KiCad's form with the library's conventions: 5.08 mm pins on a 2.54 mm grid,
+The HVQFN32 has three VDD pins (5, 13, 28), three VSS pins (12, 21, 29) and a center pad that "should be
+connected to ground" (Table 2, note 4): seven supply pins, each drawn. Its footprint is the library's
+MLF32-5X5, whose center pad is named TH: body 5 x 5 mm, pitch 0.5 mm, lands 0.7 x 0.3 mm, center pad
+3.1 x 3.1 mm, against the data sheet's SOT617-1 (Figure 38: body 4.9 to 5.1, e 0.5, b 0.18 to 0.30,
+L 0.3 to 0.5, center pad 2.95 to 3.25, JEDEC MO-220).
+
+The symbols are drawn in KiCad's form with the library's conventions: 5.08 mm pins on a 2.54 mm grid,
 1.524 mm pin names and numbers, the reference below the body. Host interface, reset and clock are on
 the left, and the two UART channels with their GPIO pins on the right.
 
@@ -22,8 +29,6 @@ Run from the repository root, then rerun tools/build.py.
 import os, subprocess
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = 'SC16IS752IPW'
-FOOTPRINT = 'nw-cold-silicon:TSSOP28'
 DATASHEET = 'https://www.nxp.com/docs/en/data-sheet/SC16IS752_SC16IS762.pdf'
 DESCRIPTION = ('SC16IS752 - Dual UART with I2C-bus/SPI interface, 64-byte transmit and receive FIFOs\\n\\n'
                'Characteristics:\\n\\n'
@@ -35,42 +40,52 @@ DESCRIPTION = ('SC16IS752 - Dual UART with I2C-bus/SPI interface, 64-byte transm
                '• Operating Temperature: -40°C to 95°C at 3.3 V\\n\\n'
                'Data sheet SC16IS752_SC16IS762 Rev. 9.1 (5 February 2025)')
 XL, XR = -15.24, 15.24      # body edges
-TOP, BOTTOM = 22.86, -25.4
 LEN = 5.08
-# (number, name, type, y); KiCad draws an overbar over ~{...}
-LEFT = [
-    ('8', 'VDD', 'power_in', 20.32),
-    ('9', 'I2C/~{SPI}', 'input', 15.24),
-    ('10', '~{CS}/A0', 'input', 12.7),
-    ('11', 'SI/A1', 'input', 10.16),
-    ('12', 'SO', 'tri_state', 7.62),
-    ('13', 'SCL/SCLK', 'input', 2.54),
-    ('14', 'SDA', 'bidirectional', 0),
-    ('15', '~{IRQ}', 'open_collector', -5.08),
-    ('5', '~{RESET}', 'input', -7.62),
-    ('6', 'XTAL1', 'input', -12.7),
-    ('7', 'XTAL2', 'output', -15.24),
-    ('22', 'VSS', 'power_in', -22.86),
-]
+TYPES = {   # name: electrical type; KiCad draws an overbar over ~{...}
+    'VDD': 'power_in', 'VSS': 'power_in', 'I2C/~{SPI}': 'input', '~{CS}/A0': 'input', 'SI/A1': 'input',
+    'SO': 'tri_state', 'SCL/SCLK': 'input', 'SDA': 'bidirectional', '~{IRQ}': 'open_collector',
+    '~{RESET}': 'input', 'XTAL1': 'input', 'XTAL2': 'output',
+    'TXA': 'output', 'RXA': 'input', '~{RTSA}': 'output', '~{CTSA}': 'input',
+    'TXB': 'output', 'RXB': 'input', '~{RTSB}': 'output', '~{CTSB}': 'input',
+    'GPIO0/~{DSRB}': 'bidirectional', 'GPIO1/~{DTRB}': 'bidirectional', 'GPIO2/~{CDB}': 'bidirectional',
+    'GPIO3/~{RIB}': 'bidirectional', 'GPIO4/~{DSRA}': 'bidirectional', 'GPIO5/~{DTRA}': 'bidirectional',
+    'GPIO6/~{CDA}': 'bidirectional', 'GPIO7/~{RIA}': 'bidirectional',
+}
+# the right side is the same in both packages: (name, y)
 RIGHT = [
-    ('3', 'TXA', 'output', 20.32),
-    ('4', 'RXA', 'input', 17.78),
-    ('1', '~{RTSA}', 'output', 15.24),
-    ('2', '~{CTSA}', 'input', 12.7),
-    ('25', 'GPIO4/~{DSRA}', 'bidirectional', 7.62),
-    ('26', 'GPIO5/~{DTRA}', 'bidirectional', 5.08),
-    ('27', 'GPIO6/~{CDA}', 'bidirectional', 2.54),
-    ('28', 'GPIO7/~{RIA}', 'bidirectional', 0),
-    ('23', 'TXB', 'output', -5.08),
-    ('24', 'RXB', 'input', -7.62),
-    ('17', '~{RTSB}', 'output', -10.16),
-    ('16', '~{CTSB}', 'input', -12.7),
-    ('18', 'GPIO0/~{DSRB}', 'bidirectional', -15.24),
-    ('19', 'GPIO1/~{DTRB}', 'bidirectional', -17.78),
-    ('20', 'GPIO2/~{CDB}', 'bidirectional', -20.32),
-    ('21', 'GPIO3/~{RIB}', 'bidirectional', -22.86),
+    ('TXA', 20.32), ('RXA', 17.78), ('~{RTSA}', 15.24), ('~{CTSA}', 12.7),
+    ('GPIO4/~{DSRA}', 7.62), ('GPIO5/~{DTRA}', 5.08), ('GPIO6/~{CDA}', 2.54), ('GPIO7/~{RIA}', 0),
+    ('TXB', -5.08), ('RXB', -7.62), ('~{RTSB}', -10.16), ('~{CTSB}', -12.7),
+    ('GPIO0/~{DSRB}', -15.24), ('GPIO1/~{DTRB}', -17.78), ('GPIO2/~{CDB}', -20.32), ('GPIO3/~{RIB}', -22.86),
 ]
-assert sorted(int(p[0]) for p in LEFT + RIGHT) == list(range(1, 29)), 'every pin 1 to 28, once'
+SIGNALS_LEFT = [   # between the supply pins: (name, y)
+    ('I2C/~{SPI}', 15.24), ('~{CS}/A0', 12.7), ('SI/A1', 10.16), ('SO', 7.62), ('SCL/SCLK', 2.54), ('SDA', 0),
+    ('~{IRQ}', -5.08), ('~{RESET}', -7.62), ('XTAL1', -12.7), ('XTAL2', -15.24),
+]
+VARIANTS = {
+    'SC16IS752IPW': dict(
+        footprint='nw-cold-silicon:TSSOP28', mpn='SC16IS752IPW,128', top=22.86, bottom=-25.4,
+        left=[('VDD', 20.32)] + SIGNALS_LEFT + [('VSS', -22.86)],
+        # Figure 2 and Table 2, TSSOP28 column
+        numbers={'~{RTSA}': '1', '~{CTSA}': '2', 'TXA': '3', 'RXA': '4', '~{RESET}': '5', 'XTAL1': '6', 'XTAL2': '7',
+                 'VDD': ['8'], 'I2C/~{SPI}': '9', '~{CS}/A0': '10', 'SI/A1': '11', 'SO': '12', 'SCL/SCLK': '13',
+                 'SDA': '14', '~{IRQ}': '15', '~{CTSB}': '16', '~{RTSB}': '17', 'GPIO0/~{DSRB}': '18',
+                 'GPIO1/~{DTRB}': '19', 'GPIO2/~{CDB}': '20', 'GPIO3/~{RIB}': '21', 'VSS': ['22'], 'TXB': '23',
+                 'RXB': '24', 'GPIO4/~{DSRA}': '25', 'GPIO5/~{DTRA}': '26', 'GPIO6/~{CDA}': '27', 'GPIO7/~{RIA}': '28'},
+        count=28),
+    'SC16IS752IBS': dict(
+        footprint='nw-cold-silicon:MLF32-5X5', mpn='SC16IS752IBS,128', top=27.94, bottom=-30.48,
+        left=[('VDD', 25.4), ('VDD', 22.86), ('VDD', 20.32)] + SIGNALS_LEFT +
+             [('VSS', -20.32), ('VSS', -22.86), ('VSS', -25.4), ('VSS', -27.94)],
+        # Figure 3 and Table 2, HVQFN32 column; TH is the footprint's center pad
+        numbers={'RXA': '1', '~{RESET}': '2', 'XTAL1': '3', 'XTAL2': '4', 'VDD': ['5', '13', '28'], 'I2C/~{SPI}': '6',
+                 '~{CS}/A0': '7', 'SI/A1': '8', 'SO': '9', 'SCL/SCLK': '10', 'SDA': '11', 'VSS': ['12', '21', '29', 'TH'],
+                 '~{IRQ}': '14', '~{CTSB}': '15', '~{RTSB}': '16', 'GPIO0/~{DSRB}': '17', 'GPIO1/~{DTRB}': '18',
+                 'GPIO2/~{CDB}': '19', 'GPIO3/~{RIB}': '20', 'TXB': '22', 'RXB': '23', 'GPIO4/~{DSRA}': '24',
+                 'GPIO5/~{DTRA}': '25', 'GPIO6/~{CDA}': '26', 'GPIO7/~{RIA}': '27', '~{RTSA}': '30', '~{CTSA}': '31',
+                 'TXA': '32'},
+        count=33),
+}
 
 
 def n(v):
@@ -94,30 +109,35 @@ def pin(number, name, typ, x, y, angle):
             % (typ, n(x), n(y), angle, n(LEN), name, number))
 
 
-t = ('(kicad_symbol_lib\n\t(version 20251024)\n\t(generator "kicad_symbol_editor")\n\t(generator_version "10.0")\n'
-     '\t(symbol "%s"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(in_pos_files yes)\n'
-     '\t\t(duplicate_pin_numbers_are_jumpers no)\n' % NAME)
-t += prop('Reference', 'U', 0, BOTTOM - 2.54, False, (1.778, 1.5113))
-t += prop('Value', NAME, 0, TOP + 2.54, False, (1.778, 1.5113))
-t += prop('Footprint', FOOTPRINT, 0, 0, True)
-t += prop('Datasheet', DATASHEET, 0, 0, True)
-t += prop('Description', DESCRIPTION, 0, 0, True)
-t += prop('DIGIKEY', '', 0, 0, True)
-t += prop('MF', 'NXP', 0, 0, True)
-t += prop('MPN', 'SC16IS752IPW,128', 0, 0, True)
-t += '\t\t(symbol "%s_1_1"\n' % NAME
-t += ('\t\t\t(rectangle\n\t\t\t\t(start %s %s)\n\t\t\t\t(end %s %s)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n'
-      '\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n'
-      % (n(XL), n(TOP), n(XR), n(BOTTOM)))
-for number, name, typ, y in LEFT:
-    t += pin(number, name, typ, XL - LEN, y, 0)
-for number, name, typ, y in RIGHT:
-    t += pin(number, name, typ, XR + LEN, y, 180)
-t += '\t\t)\n\t\t(embedded_fonts no)\n\t)\n)\n'
-
-out = os.path.join(REPO, 'native', NAME + '.kicad_sym')
-open(out, 'w', encoding='utf-8').write(t)
-# KiCad's own serializer has the last word on the form
-r = subprocess.run(['kicad-cli', 'sym', 'upgrade', '--force', out], capture_output=True, text=True)
-assert r.returncode == 0, r.stdout + r.stderr
-print('wrote', out, '(%d pins)' % (len(LEFT) + len(RIGHT)))
+for NAME, v in VARIANTS.items():
+    TOP, BOTTOM = v['top'], v['bottom']
+    supply = {k: list(nums) for k, nums in v['numbers'].items() if isinstance(nums, list)}
+    used = []
+    t = ('(kicad_symbol_lib\n\t(version 20251024)\n\t(generator "kicad_symbol_editor")\n\t(generator_version "10.0")\n'
+         '\t(symbol "%s"\n\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n\t\t(in_pos_files yes)\n'
+         '\t\t(duplicate_pin_numbers_are_jumpers no)\n' % NAME)
+    t += prop('Reference', 'U', 0, BOTTOM - 2.54, False, (1.778, 1.5113))
+    t += prop('Value', NAME, 0, TOP + 2.54, False, (1.778, 1.5113))
+    t += prop('Footprint', v['footprint'], 0, 0, True)
+    t += prop('Datasheet', DATASHEET, 0, 0, True)
+    t += prop('Description', DESCRIPTION, 0, 0, True)
+    t += prop('DIGIKEY', '', 0, 0, True)
+    t += prop('MF', 'NXP', 0, 0, True)
+    t += prop('MPN', v['mpn'], 0, 0, True)
+    t += '\t\t(symbol "%s_1_1"\n' % NAME
+    t += ('\t\t\t(rectangle\n\t\t\t\t(start %s %s)\n\t\t\t\t(end %s %s)\n\t\t\t\t(stroke\n\t\t\t\t\t(width 0.254)\n'
+          '\t\t\t\t\t(type solid)\n\t\t\t\t)\n\t\t\t\t(fill\n\t\t\t\t\t(type none)\n\t\t\t\t)\n\t\t\t)\n'
+          % (n(XL), n(TOP), n(XR), n(BOTTOM)))
+    for side, x, angle in ((v['left'], XL - LEN, 0), (RIGHT, XR + LEN, 180)):
+        for name, y in side:
+            number = supply[name].pop(0) if name in supply else v['numbers'][name]
+            used.append(number)
+            t += pin(number, name, TYPES[name], x, y, angle)
+    t += '\t\t)\n\t\t(embedded_fonts no)\n\t)\n)\n'
+    assert len(used) == len(set(used)) == v['count'] and not any(supply.values()), (NAME, sorted(used))
+    out = os.path.join(REPO, 'native', NAME + '.kicad_sym')
+    open(out, 'w', encoding='utf-8').write(t)
+    # KiCad's own serializer has the last word on the form
+    r = subprocess.run(['kicad-cli', 'sym', 'upgrade', '--force', out], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    print('wrote', out, '(%d pins)' % len(used))
