@@ -95,6 +95,12 @@ SCHEMATIC_LIFT={  # symbols that exist only in a board's imported project librar
 POWER_LIFT={  # the import's supply symbols become KiCad power symbols: (power), reference #PWR, the rail's name as value and pin name
  'Project-Okapi@11776ab:Hardware/KiCAD-10import/Okapi-eagle-import.kicad_sym':{'GND':'GND','3V3_AUX':'3V3_AUX','3V3_CORE':'3V3_CORE'},
 }
+# a footprint variant: the same package with one text moved, for a board where the original place collides or reads
+# badly; each board names the variant it wants, so a library update cannot undo the choice:
+# new name: (base footprint, the text, its new (x, y, angle) in footprint coordinates, why)
+FP_VARIANT={'AVRISP_PIN1_SIDE':('AVRISP','1',(-0.795,-4.03,90),"ISP header with its pin-1 \"1\" beyond pin 1 along the pad column, "
+    "flush with the outline. Okapi's ISP1 (rotated 270) reads it upright; on the base footprint's Eagle place, up and left of "
+    "pin 1, it sat on SD1's outline (Andy, 2026-11-20). Margay keeps AVRISP, where straight above pin 1 is C14")}
 def git_show(source):
     """'Repo@commit:path' -> the file at that commit of the workspace repository Repo."""
     repo,rest=source.split('@',1); rev,path=rest.split(':',1)
@@ -222,7 +228,7 @@ if not upto:
         emb=embedded(up); n_id=n_pad=n_dif=n_add=n_unc=0
         for full,insts in sorted(emb.items()):
             n=full.split(':')[-1].replace('_528','')
-            if n in NATIVE: continue
+            if n in NATIVE or n in FP_VARIANT: continue   # a variant is made below from its base; no Eagle board holds it (Okapi's ISP1 stopped the build here)
             groups=collections.defaultdict(list)
             for b in insts:
                 ref=re.search(r'\(property "Reference" "([^"]*)"',b).group(1); groups[el.get(ref,(None,None))[0]].append(b)
@@ -725,12 +731,6 @@ for name,((ox,oy),(nx,ny,r),why) in PIN1_MARK.items():
          '\t\t(layer "F.SilkS")\n\t\t(uuid "%s")\n\t)\n')%(fmt6(nx),fmt6(ny),fmt6(nx+r),fmt6(ny),uuid.uuid5(uuid.NAMESPACE_URL,'nw-cold-silicon:%s:pin1'%name))
     i=t.index('\t(pad '); fps[name]=t[:i]+dot+t[i:]
     coll.append(f'| {name} | footprint | pin-1 mark | – | dot of radius {r} mm at ({nx}, {ny}), outside the body; the one at ({ox}, {oy}) removed: {why} |')
-# a footprint variant: the same package with one text moved, for a board where the original place collides or reads
-# badly; each board names the variant it wants, so a library update cannot undo the choice:
-# new name: (base footprint, the text, its new (x, y, angle) in footprint coordinates, why)
-FP_VARIANT={'AVRISP_PIN1_SIDE':('AVRISP','1',(-0.795,-4.03,90),"ISP header with its pin-1 \"1\" beyond pin 1 along the pad column, "
-    "flush with the outline. Okapi's ISP1 (rotated 270) reads it upright; on the base footprint's Eagle place, up and left of "
-    "pin 1, it sat on SD1's outline (Andy, 2026-11-20). Margay keeps AVRISP, where straight above pin 1 is C14")}
 for new,(base,text,(x,y,a),why) in FP_VARIANT.items():
     assert new not in fps,('variant name collides',new)
     t=fps[base]
