@@ -57,6 +57,7 @@ A part that no Eagle library held gets its symbol the same way: one symbol a fil
 Margay v4's TI parts are written the same way, each on a footprint the library already held that is TI's land pattern exactly:
 
 - `LM66100DCK` (ideal diode, `tools/lm66100.py`) on `DCK_R-PDSO-G6`.
+- `TPD4E1U06DBV` (four-channel ESD clamp, `tools/tpd4e1u06.py`) on `DBV0006A`.
 
 ## What the build corrects
 
