@@ -59,6 +59,7 @@ Margay v4's TI parts are written the same way, each on a footprint the library a
 - `LM66100DCK` (ideal diode, `tools/lm66100.py`) on `DCK_R-PDSO-G6`.
 - `TPD4E1U06DBV` (four-channel ESD clamp, `tools/tpd4e1u06.py`) on `DBV0006A`.
 - `TVS0500DRV` (5 V flat-clamp surge protection, `tools/tvs0500.py`) on `DRV0006A`, with the exposed pad drawn as a GND pin numbered `EP`.
+- `TS5A23157DGS` (dual SPDT analog switch, `tools/ts5a23157.py`) on `VSSOP_10`.
 
 ## What the build corrects
 
