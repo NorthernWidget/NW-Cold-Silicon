@@ -61,6 +61,10 @@ Margay v4's TI parts are written the same way, each on a footprint the library a
 - `TVS0500DRV` (5 V flat-clamp surge protection, `tools/tvs0500.py`) on `DRV0006A`, with the exposed pad drawn as a GND pin numbered `EP`.
 - `TS5A23157DGS` (dual SPDT analog switch, `tools/ts5a23157.py`) on `VSSOP_10`.
 
+The clock's backup supply on Margay v4 and Okapi adds one Vishay part:
+
+- `BAS70-05` (common-cathode Schottky pair, `tools/bas70_05.py`) on `SOT23-3`. The land has not yet been compared with Vishay's package drawing.
+
 ## What the build corrects
 
 KiCad's Eagle reader is the converter, and the output is what it writes, with
